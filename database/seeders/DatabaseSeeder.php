@@ -27,7 +27,7 @@ class DatabaseSeeder extends Seeder
 
         // 2. Akun Mahasiswa Default
         $mahasiswa1 = User::updateOrCreate(
-            ['email' => 'mahasiswa@celoe.test'],
+            ['email' => '+'],
             [
                 'name' => 'Ahmad Pratama',
                 'password' => Hash::make('mahasiswa123'),
@@ -63,5 +63,100 @@ class DatabaseSeeder extends Seeder
         );
 
         // TODO 8: Tambahkan minimal 2 mata kuliah lagi dengan semester berbeda, 1 mahasiswa tambahan, 2 tugas, dan contoh data submission
+
+        //  Dua Mata Kuliah Tambahan (semester dan SKS berbeda, untuk uji filter & sorting)
+        $course2 = MataKuliah::updateOrCreate(
+            ['kode_mk' => 'IF204'],
+            [
+                'nama_mk' => 'Basis Data Relasional',
+                'deskripsi' => 'Mata kuliah yang mempelajari basis data relasional, normalisasi, ERD, serta optimasi query SQL.',
+                'sks' => 3,
+                'semester' => 'Genap 2026/2027',
+                'dosen_id' => $dosen->id,
+            ]
+        );
+
+        $course3 = MataKuliah::updateOrCreate(
+            ['kode_mk' => 'IF404'],
+            [
+                'nama_mk' => 'Arsitektur Layanan Awan',
+                'deskripsi' => 'Mata kuliah yang membahas konsep cloud computing, virtualisasi, container, dan arsitektur layanan berbasis awan.',
+                'sks' => 2,
+                'semester' => 'Genap 2025/2026',
+                'dosen_id' => $dosen->id,
+            ]
+        );
+
+        // Akun Mahasiswa Tambahan
+        $mahasiswa2 = User::updateOrCreate(
+            ['email' => 'siti@celoe.test'],
+            [
+                'name' => 'Siti Nurhaliza',
+                'password' => Hash::make('mahasiswa123'),
+                'role' => 'mahasiswa',
+                'nomor_induk' => '1301210002',
+            ]
+        );
+
+        // Daftarkan mahasiswa ke mata kuliah (status approved)
+        $course1->students()->syncWithoutDetaching([
+            $mahasiswa2->id => ['status' => 'approved'],
+        ]);
+
+        $course2->students()->syncWithoutDetaching([
+            $mahasiswa1->id => ['status' => 'approved'],
+            $mahasiswa2->id => ['status' => 'approved'],
+        ]);
+
+        $course3->students()->syncWithoutDetaching([
+            $mahasiswa1->id => ['status' => 'approved'],
+        ]);
+
+        // Dua Tugas Perkuliahan
+        $tugas1 = Assignment::updateOrCreate(
+            ['course_id' => $course1->id, 'judul' => 'Tugas 1: Implementasi Middleware & Eloquent ORM'],
+            [
+                'deskripsi' => 'Jelaskan cara kerja Route Middleware untuk proteksi peran pengguna serta implementasi relasi Eloquent pada studi kasus CeLOE LMS.',
+                'deadline' => now()->addDays(14),
+            ]
+        );
+
+        $tugas2 = Assignment::updateOrCreate(
+            ['course_id' => $course2->id, 'judul' => 'Tugas 1: Normalisasi Basis Data'],
+            [
+                'deskripsi' => 'Lakukan normalisasi dari bentuk 1NF sampai 3NF pada tabel transaksi penjualan yang diberikan, lalu jelaskan setiap tahapannya.',
+                'deadline' => now()->addDays(21),
+            ]
+        );
+
+        // 10. Contoh Pengumpulan Tugas (sebagian sudah dinilai, sebagian belum)
+        Submission::updateOrCreate(
+            ['assignment_id' => $tugas1->id, 'user_id' => $mahasiswa1->id],
+            [
+                'jawaban' => 'Middleware di Laravel berfungsi menyaring HTTP request sebelum mencapai controller. Pada CeLOE LMS, RoleMiddleware memeriksa apakah role pengguna sesuai dengan parameter route.',
+                'submitted_at' => now()->subDays(2),
+                'nilai' => 80,
+                'catatan_dosen' => 'Penjelasan sudah tepat, tambahkan contoh kode pada pengumpulan berikutnya.',
+            ]
+        );
+
+        Submission::updateOrCreate(
+            ['assignment_id' => $tugas1->id, 'user_id' => $mahasiswa2->id],
+            [
+                'jawaban' => 'Eloquent ORM memetakan tabel database ke model sehingga relasi seperti hasMany dan belongsTo dapat dipakai tanpa menulis query SQL manual.',
+                'submitted_at' => now()->subDay(),
+                'nilai' => 65,
+                'catatan_dosen' => 'Jawaban masih kurang lengkap, bahas juga peran middleware.',
+            ]
+        );
+
+        Submission::updateOrCreate(
+            ['assignment_id' => $tugas2->id, 'user_id' => $mahasiswa1->id],
+            [
+                'jawaban' => 'Pada 1NF setiap kolom harus atomik, pada 2NF tidak boleh ada ketergantungan parsial terhadap primary key, dan pada 3NF tidak boleh ada ketergantungan transitif.',
+                'submitted_at' => now()->subHours(5),
+                // nilai dibiarkan null agar statusnya "Belum Dinilai"
+            ]
+        );
     }
 }
